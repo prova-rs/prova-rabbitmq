@@ -1,19 +1,19 @@
 # prova-rabbitmq
 
-A [RabbitMQ](https://www.rabbitmq.com/) resource plugin for [Prova](https://github.com/prova-rs/prova).
+A [RabbitMQ](https://www.rabbitmq.com/) package for [Prova](https://github.com/prova-rs/prova): it
+provisions a broker for a test and drives it over `rabbitmqadmin`, with no native code.
 
-Prova bundles no native AMQP client — this plugin adds the whole technology with **zero native
-code**. It provisions an ephemeral RabbitMQ container and drives it through `rabbitmqadmin` *inside*
-the container (a docker-exec client), so there's nothing to compile and it runs anywhere Docker
-does. It's authored entirely through Prova's `prova.containerized` helper, so it comes out the
-standard `{ client, url, container }` shape — the same grammar the first-party resources follow.
+Prova bundles no native AMQP client. This package provisions an ephemeral RabbitMQ container and
+drives it through `rabbitmqadmin` *inside* the container (a docker-exec client), so there's nothing
+to compile and it runs anywhere Docker does. It's built on Prova's `prova.containerized` helper, so
+it returns the standard `{ client, url, container }` shape.
 
 ## Use it
 
-Declare the plugin in your `prova.toml`:
+Declare the package in your `prova.toml` (prova 0.30 or later):
 
 ```toml
-[plugins]
+[dependencies]
 rabbitmq = "prova-rs/prova-rabbitmq@v1"   # org/repo shorthand (fetched + pinned + cached)
 ```
 
@@ -52,22 +52,35 @@ with the client here.
   - `client:get(queue, { count?, ack? })` → list of payload strings
   - `client:list_queues()` → list of queue names
 
-`opts`: `image`, `tag` (default `3-management`), `timeout` (default `90s`) — the `prova.containerized`
-options.
+`opts`: `tag` (default `3-management`), `image` (a whole reference such as
+`rabbitmq:3.12-management`), and `timeout` (default `90s`), the `prova.containerized` options. Don't
+combine `image` and `tag`: prova ignores `tag` when `image` is set. RabbitMQ 4 images aren't
+supported yet: they ship `rabbitmqadmin` 2, whose arguments differ.
+
+The full contract is [`docs/design/contract.md`](docs/design/contract.md).
 
 ## Requirements
 
 Docker at test time. Gate tests with `requires = { "docker" }` so they skip cleanly where the daemon
 is absent (CI without Docker, a locked-down laptop).
 
+## Design
+
+The package's contract lives in [`docs/design/contract.md`](docs/design/contract.md), declared as
+Prova's spec source in `prova.toml`. Each normative statement there carries a `<!-- claim: id -->`
+anchor, and each proof in `proofs/` names the claims it proves with `covers`. CI fails if a claim
+has no passing proof, or a proof has no claim.
+
 ## Develop
 
-This repo self-tests through Prova (dogfooding): `prova.toml` declares the plugin as a local path and
-runs `tests/`.
-
 ```bash
-prova              # runs tests/ against ./rabbitmq.lua (needs Docker)
-prova plugin lint rabbitmq.lua
+prova                        # run proofs/ against ./init.lua (needs Docker)
+prova package lint init.lua  # check the namespacing grammar
+prova attest                 # every claim proven by a proof that passed in the last run
+prova specs backfill         # every proof backed by a claim
 ```
+
+When you change the API, update the contract first, then the proof that covers the claim, then the
+code.
 
 MIT licensed.

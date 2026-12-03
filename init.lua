@@ -1,6 +1,6 @@
--- prova-rabbitmq — a RabbitMQ resource plugin for Prova, authored the same way first-party recipes
+-- prova-rabbitmq — a RabbitMQ resource package for Prova, authored the same way first-party recipes
 -- are: one namespace table following the grammar, composing primitives, `return`ed. Prova bundles no
--- native AMQP client, so this proves a plugin can add a whole technology with **zero native code** —
+-- native AMQP client, so this proves a package can add a whole technology with **zero native code** —
 -- the client is a docker-exec wrapper over `rabbitmqadmin` inside the container (strategy B from the
 -- ecosystem design), and `prova.containerized` supplies provisioning, readiness, and lifecycle.
 --
